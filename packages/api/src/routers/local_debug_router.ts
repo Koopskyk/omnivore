@@ -7,11 +7,16 @@ import { createUser } from '../services/create_user'
 import { corsConfig } from '../utils/corsConfig'
 import { createWebAuthToken } from './auth/jwt_helpers'
 
-// For local development only
+// This router signs in as any user, given only an email address. Self-hosted
+// installs run with API_ENV=local, so that alone must never enable it.
+export const isDebugLoginEnabled = (): boolean =>
+  env.dev.isLocal && process.env.NODE_ENV === 'test'
+
+// For automated tests only
 export function localDebugRouter(): Router {
   const router = express.Router()
 
-  if (env.dev.isLocal) {
+  if (isDebugLoginEnabled()) {
     router.post(
       '/fake-user-login',
       cors<express.Request>(corsConfig),
