@@ -1,7 +1,11 @@
 {
   "extends": "./../../tsconfig.json",
   "ts-node": {
-    "files": true
+    "files": true,
+    "preferTsExts": true,
+    "compilerOptions": {
+      "rootDir": "."
+    }
   },
   "compilerOptions": {
     "rootDirs": ["."],
