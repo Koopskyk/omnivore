@@ -159,7 +159,7 @@ describe('Webhooks API', () => {
     context('when id is not set', () => {
       before(() => {
         webhookId = ''
-        webhookUrl = 'http://localhost:3000/webhooks/test'
+        webhookUrl = 'https://example.com/webhooks/test'
         eventTypes = [WebhookEvent.HighlightCreated]
         enabled = true
       })
@@ -216,7 +216,7 @@ describe('Webhooks API', () => {
         )
 
         webhookId = webhook.id
-        webhookUrl = 'http://localhost:3000/webhooks/test_2'
+        webhookUrl = 'https://example.com/webhooks/test_2'
         eventTypes = [
           WebhookEvent.HighlightUpdated,
           WebhookEvent.HighlightCreated,

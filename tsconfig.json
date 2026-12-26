@@ -1,6 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
 
+  "ts-node": {
+    "transpileOnly": true
+  },
   "compilerOptions": {
     "lib": ["es2022", "dom"],
     "module": "commonjs",

@@ -11,7 +11,13 @@ describe('Testing the atlantic opening', () => {
   
   before(() => {
     const html = load('./test/data/the-atlantic-article.html');
-    nock('https://theatlantic.com').persist().get('/article').reply(200, html)
+    // The handler fetches the page through a local proxy, see preHandle.
+    nock('http://localhost:8787', {
+      reqheaders: { 'X-Target-Url': 'https://theatlantic.com/article' },
+    })
+      .persist()
+      .get('/')
+      .reply(200, html)
   })
 
   it('should parse the title of the atlantic article.', async () => {

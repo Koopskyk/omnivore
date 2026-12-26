@@ -51,3 +51,25 @@ Refer the [using locally](../db/README.md#using-locally) section from db README.
 ### Run the app
 
     yarn dev
+
+### Run the tests
+
+The tests need Redis and a Postgres with pgvector, both on localhost. Use a
+database you can throw away: the tests write to the `omnivore` database and to
+Redis database 0. Postgres needs a `postgres` user with password `postgres`.
+
+From the root of the repository, build the packages the API depends on and
+create the database:
+
+    yarn workspace @omnivore/utils build
+    yarn workspace @omnivore/text-to-speech-handler build
+    yarn workspace @omnivore/content-handler build
+    yarn workspace @omnivore/liqe build
+    yarn workspace @omnivore/db build
+    cp -r packages/db/migrations packages/db/build/
+    POSTGRES_USER=postgres PGPASSWORD=postgres PG_HOST=localhost PG_DB=omnivore PG_PASSWORD=app_pass NO_DEMO_USER=1 sh packages/db/setup.sh
+
+Then, in this folder:
+
+    set -a; . ./.env.test; set +a
+    yarn test

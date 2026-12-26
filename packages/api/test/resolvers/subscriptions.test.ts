@@ -461,7 +461,7 @@ describe('Subscriptions API', () => {
         const res = await graphqlRequest(query, authToken, {
           input: { url: 'http://127.0.0.1', subscriptionType },
         }).expect(200)
-        expect(res.body.data.subscription.errorCodes).to.eql(['BAD_REQUEST'])
+        expect(res.body.data.subscribe.errorCodes).to.eql(['BAD_REQUEST'])
       })
     })
   })

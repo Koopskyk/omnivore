@@ -1,9 +1,11 @@
+import { expressMiddleware } from '@as-integrations/express5'
 import { ConnectionOptions, Job, QueueEvents, Worker } from 'bullmq'
+import express from 'express'
 import { createServer } from 'http'
 import { nanoid } from 'nanoid'
 import supertest from 'supertest'
 import { v4 } from 'uuid'
-import { makeApolloServer } from '../src/apollo'
+import { contextFunc, makeApolloServer } from '../src/apollo'
 import { BACKEND_QUEUE_NAME, createWorker } from '../src/queue-processor'
 import { createApp } from '../src/server'
 import { corsConfig } from '../src/utils/corsConfig'
@@ -19,7 +21,13 @@ let queueEvents: QueueEvents
 
 export const startApolloServer = async () => {
   await apollo.start()
-  app.use('/api/graphql', cors(corsConfig))
+  // mount GraphQL the same way as main() in src/server.ts
+  app.use(
+    '/',
+    cors<cors.CorsRequest>(corsConfig),
+    express.json(),
+    expressMiddleware(apollo, { context: contextFunc })
+  )
 }
 
 export const stopApolloServer = async () => {
