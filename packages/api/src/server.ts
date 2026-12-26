@@ -26,7 +26,10 @@ import { digestRouter } from './routers/digest_router'
 import { explainRouter } from './routers/explain_router'
 import { exportRouter } from './routers/export_router'
 import { integrationRouter } from './routers/integration_router'
-import { localDebugRouter } from './routers/local_debug_router'
+import {
+  isDebugLoginEnabled,
+  localDebugRouter,
+} from './routers/local_debug_router'
 import { notificationRouter } from './routers/notification_router'
 import { pageRouter } from './routers/page_router'
 import { shortcutsRouter } from './routers/shortcuts_router'
@@ -126,7 +129,7 @@ export const createApp = (): Express => {
   app.use('/svc/email-attachment', emailAttachmentRouter())
   app.use('/svc/following', followingServiceRouter())
 
-  if (env.dev.isLocal) {
+  if (isDebugLoginEnabled()) {
     app.use('/local/debug', localDebugRouter())
   }
 
