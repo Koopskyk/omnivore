@@ -26,13 +26,13 @@ export class SanitizedString extends GraphQLScalarType {
 
       // invoked when a query is passed as a JSON object (for example, when Apollo Client makes a request
       coerceInputLiteral(ast) {
-        let value = ast as StringValueNode
+        const { value } = ast as StringValueNode
 
         checkLength(value)
-        if (pattern && !new RegExp(pattern).test(value.value)) {
+        if (pattern && !new RegExp(pattern).test(value)) {
           throw new Error(`Specified value does not match pattern`)
         }
-        return sanitize(value.value, { allowedTags: allowedTags || [] })
+        return sanitize(value, { allowedTags: allowedTags || [] })
       },
 
       // invoked when a query is passed as a string
@@ -46,7 +46,7 @@ export class SanitizedString extends GraphQLScalarType {
       },
     })
 
-    function checkLength(value: any) {
+    function checkLength(value: string) {
       if (maxLength && maxLength < value.length) {
         throw new Error(
           `Specified value cannot be longer than ${maxLength} characters`
