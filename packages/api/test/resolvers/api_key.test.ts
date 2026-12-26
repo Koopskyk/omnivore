@@ -203,7 +203,9 @@ describe('Api Key resolver', () => {
 
       const response = await graphqlRequest(query, authToken).expect(200)
       expect(response.body.data.apiKeys.apiKeys).to.be.an('array')
-      expect(response.body.data.apiKeys.apiKeys).to.eql(apiKeys)
+      expect(response.body.data.apiKeys.apiKeys).to.eql(
+        apiKeys.map(({ id, name }) => ({ id, name }))
+      )
     })
   })
 })
