@@ -1,0 +1,79 @@
+# Omnivore for one household, built from this repository.
+# Only the gateway has an open port, and only on this machine itself.
+# Tailscale Serve passes your own devices on to it. See README.md.
+name: omnivore
+
+services:
+  postgres:
+    image: ankane/pgvector:v0.5.1
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    image: omnivore-local/migrate
+    build:
+      context: ../..
+      dockerfile: packages/db/Dockerfile
+    command: ["/bin/sh", "./packages/db/setup.sh"]
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: omnivore-local/api
+    build:
+      context: ../..
+      dockerfile: packages/api/Dockerfile-single
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=2048
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8080"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: omnivore-local/web
+    build:
+      context: ../..
+      dockerfile: packages/web/Dockerfile-self
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=1024
+    depends_on:
+      api:
+        condition: service_healthy
+
+  gateway:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-3000}:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - web
+      - api
+
+networks:
+  default:
+    driver_opts:
+      # Fixed name, so that harden.sh can write firewall rules for it.
+      com.docker.network.bridge.name: omnivore0
+
+volumes:
+  pgdata:

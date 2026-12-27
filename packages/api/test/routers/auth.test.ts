@@ -583,6 +583,66 @@ describe('auth router', () => {
   })
 })
 
+describe('when sign-ups are turned off', () => {
+  const name = 'Closed door'
+  const body = {
+    email: 'closed_door@omnivore.work',
+    password: 'validPassword',
+    name,
+    username: 'closed_door',
+  }
+  let previous: string | undefined
+
+  before(() => {
+    previous = process.env.ENABLE_EMAIL_SIGNUP
+    process.env.ENABLE_EMAIL_SIGNUP = 'false'
+  })
+
+  after(() => {
+    if (previous === undefined) {
+      delete process.env.ENABLE_EMAIL_SIGNUP
+    } else {
+      process.env.ENABLE_EMAIL_SIGNUP = previous
+    }
+  })
+
+  afterEach(async () => {
+    expect(await userRepository.findOneBy({ name })).to.be.null
+  })
+
+  it('refuses the web sign-up', async () => {
+    const res = await request
+      .post('/api/auth/email-signup')
+      .send(body)
+      .expect(302)
+    expect(res.header.location).to.endWith('?errorCodes=EMAIL_SIGNUP_DISABLED')
+  })
+
+  it('refuses the mobile email sign-up', async () => {
+    await request
+      .post('/api/mobile-auth/email-sign-up')
+      .send(body)
+      .expect(403)
+  })
+
+  it('refuses an account from a Google or Apple sign-in', async () => {
+    const pendingUserToken = await createPendingUserToken({
+      email: body.email,
+      sourceUserId: 'closed_door',
+      provider: 'APPLE',
+      name,
+      username: body.username,
+    })
+    await request
+      .post('/api/mobile-auth/create-account')
+      .send({
+        pendingUserToken,
+        userProfile: { name, username: body.username },
+      })
+      .expect(400)
+  })
+})
+
 describe('isValidSignupRequest', () => {
   it('returns true for normal looking requests', () => {
     const result = isValidSignupRequest({

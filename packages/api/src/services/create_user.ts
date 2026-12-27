@@ -61,6 +61,12 @@ export const createUser = async (input: {
     return [existingUser, profile]
   }
 
+  // Checked here and not only in the email-signup route, because the mobile
+  // routes and the Google and Apple sign-ups also create accounts.
+  if (process.env.ENABLE_EMAIL_SIGNUP === 'false') {
+    return Promise.reject({ errorCode: SignupErrorCode.AccessDenied })
+  }
+
   if (!validateUsername(input.username)) {
     return Promise.reject({ errorCode: SignupErrorCode.InvalidUsername })
   }
