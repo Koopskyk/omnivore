@@ -1,0 +1,30 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	request_body {
+		max_size 100MB
+	}
+
+	# The web app still loads a chat widget of the former company behind Omnivore.
+	# Only allow scripts that come from this server.
+	header {
+		Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Content-Type-Options nosniff
+	}
+
+	# These two /api paths belong to the web app, the rest to the API.
+	@web path /api/client/auth* /api/save*
+	handle @web {
+		reverse_proxy web:8080
+	}
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	handle {
+		reverse_proxy web:8080
+	}
+}
