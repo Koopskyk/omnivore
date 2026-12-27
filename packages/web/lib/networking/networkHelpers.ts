@@ -109,7 +109,12 @@ export function ssrFetcher(
   variables?: unknown,
   requiresAuth = true
 ): Promise<unknown> {
-  const graphQLClient = new GraphQLClient(gqlEndpoint, {
+  // This runs on the web server. A self-hosted build only knows the public
+  // address in the browser, so go to the API directly when that is configured.
+  const endpoint = process.env.REST_BACKEND_ENDPOINT
+    ? `${process.env.REST_BACKEND_ENDPOINT}/graphql`
+    : gqlEndpoint
+  const graphQLClient = new GraphQLClient(endpoint, {
     credentials: 'include',
     mode: 'cors',
   })

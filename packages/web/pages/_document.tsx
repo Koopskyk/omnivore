@@ -16,7 +16,12 @@ export default class Document extends NextDocument {
             id="stitches"
             dangerouslySetInnerHTML={{ __html: getCssText() }}
           />
-          <link rel="manifest" href="/manifest.webmanifest" />
+          {/* Send cookies along, so that this also loads behind a login proxy */}
+          <link
+            rel="manifest"
+            href="/manifest.webmanifest"
+            crossOrigin="use-credentials"
+          />
           <script async src="/static/scripts/intercom.js" />
           <script async src="/static/scripts/inject-sw.js" />
           <Script strategy={"beforeInteractive"} src={"/env.js"} />
