@@ -44,6 +44,8 @@ export const getBrowser = async (): Promise<Browser> => {
       '--disable-background-networking',
       '--disable-gpu',
       '--disable-software-rasterizer',
+      // Newer Chromium refuses plain http:// pages (ERR_BLOCKED_BY_CLIENT).
+      '--disable-features=HttpsUpgrades,HttpsFirstBalancedMode,HttpsFirstBalancedModeAutoEnable',
     ],
     defaultViewport: {
       deviceScaleFactor: 1,
