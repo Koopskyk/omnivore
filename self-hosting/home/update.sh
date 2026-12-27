@@ -8,4 +8,5 @@ docker compose pull --ignore-buildable
 docker compose build --pull
 docker compose up -d
 docker image prune -f > /dev/null
+docker builder prune -af --filter until=168h > /dev/null
 docker compose ps

@@ -1,6 +1,6 @@
 # Omnivore for one household, built from this repository.
 # Only the gateway has an open port, and only on this machine itself.
-# Tailscale Serve passes your own devices on to it. See README.md.
+# Tailscale or a Cloudflare tunnel passes visitors on to it. See README.md.
 name: omnivore
 
 services:
