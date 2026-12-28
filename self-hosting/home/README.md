@@ -14,7 +14,7 @@ You choose how to reach it in step 3. For use at home only, take [3C](#3c-only-a
 | Cost | Free | The domain name, roughly $10 a year. The login is free, but needs a payment method on file |
 | Who can read the traffic | Only your devices | Cloudflare technically can |
 | Browser extension | Works | Works while that browser is signed in at Cloudflare |
-| [Omnivore's own Android app](https://github.com/omnivore-app/omnivore/releases) | Should work, not tested | Doesn't work: it can't get past Cloudflare's login |
+| [Omnivore's own Android app](https://github.com/omnivore-app/omnivore/releases) | Works | Doesn't work: it can't get past Cloudflare's login |
 
 You can switch later. Commands in a grey box go in the VM, unless the step says otherwise. Do the steps in order.
 
@@ -186,8 +186,10 @@ Everything lives on the server, so all your devices show the same library.
 2. In Proxmox, go to **Datacenter > Backup** and add a daily backup of this VM, to another disk or a NAS. That covers
    everything, including `.env`.
 
+PDFs and other uploaded files are in `files/`. The nightly database backup doesn't include them, the Proxmox backup does.
+
 To go back to an earlier database backup, run `./restore.sh backups/FILE.dump`. On a new machine, first put the old `.env`
-back next to `restore.sh`.
+back next to `restore.sh`, and the `files/` folder too (copy it with `cp -a`).
 
 ## Updating
 
@@ -220,4 +222,4 @@ If the new version doesn't work, restore the Proxmox backup of the night before.
 
 ## Not set up yet
 
-File storage (needed for exports, YouTube transcripts and probably PDF uploads) and newsletters by email.
+Newsletters by email, and exports, which are sent by email.

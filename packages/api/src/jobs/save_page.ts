@@ -17,7 +17,7 @@ import {
   downloadFromBucket,
   downloadFromUrl,
   isFileExists,
-  uploadToSignedUrl,
+  uploadToBucket,
 } from '../utils/uploads'
 
 const signToken = promisify(jwt.sign)
@@ -91,8 +91,8 @@ const uploadPdf = async (
     },
     userId
   )
-  if (!result.uploadSignedUrl || !result.createdPageId) {
-    throw new Error('error while getting upload id and signed url')
+  if (!result.id || !result.uploadFilePath || !result.createdPageId) {
+    throw new Error('error while creating the pdf item')
   }
 
   logger.info('downloading content', {
@@ -101,13 +101,12 @@ const uploadPdf = async (
 
   const data = await downloadFromUrl(url, REQUEST_TIMEOUT)
 
-  const uploadSignedUrl = result.uploadSignedUrl
-  const contentType = 'application/pdf'
-  logger.info('uploading to signed url', {
-    uploadSignedUrl,
-    contentType,
+  // Not through the signed url: that is the address for browsers and phones,
+  // which this server can't always reach itself.
+  await uploadToBucket(result.uploadFilePath, data, {
+    contentType: 'application/pdf',
+    timeout: REQUEST_TIMEOUT,
   })
-  await uploadToSignedUrl(uploadSignedUrl, data, contentType, REQUEST_TIMEOUT)
 
   logger.info('pdf uploaded successfully', {
     url,

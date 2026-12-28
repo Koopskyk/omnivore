@@ -33,7 +33,7 @@ export const contentReaderForLibraryItem = (
  */
 
 const bucketName = env.fileUpload.gcsUploadBucket
-const maxContentLength = 10 * 1024 * 1024 // 10MB
+const maxContentLength = 50 * 1024 * 1024 // 50MB
 
 export const countOfFilesWithPrefix = async (prefix: string) => {
   const files = await storage.getFilesFromPrefix(bucketName, prefix)
@@ -107,30 +107,13 @@ export const downloadFromUrl = async (
   contentObjUrl: string,
   timeout?: number
 ) => {
-  // download the content as stream and max 10MB
   const response = await axios.get<Buffer>(contentObjUrl, {
-    responseType: 'stream',
+    responseType: 'arraybuffer',
     maxContentLength,
     timeout,
   })
 
   return response.data
-}
-
-export const uploadToSignedUrl = async (
-  uploadSignedUrl: string,
-  data: Buffer,
-  contentType: string,
-  timeout?: number
-) => {
-  // upload the stream to the signed url
-  await axios.put(uploadSignedUrl, data, {
-    headers: {
-      'Content-Type': contentType,
-    },
-    maxBodyLength: maxContentLength,
-    timeout,
-  })
 }
 
 export const isFileExists = async (filePath: string): Promise<boolean> => {

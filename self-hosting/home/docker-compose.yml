@@ -50,6 +50,19 @@ services:
       api:
         condition: service_healthy
 
+  # Stores uploaded files, such as PDFs, as normal files in files/.
+  files:
+    image: versity/versitygw:v1.9.0
+    restart: unless-stopped
+    command: posix /data
+    environment:
+      ROOT_ACCESS_KEY: ${AWS_ACCESS_KEY_ID}
+      ROOT_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY}
+      VGW_FSYNC: "true"
+    volumes:
+      - ./files:/data
+    mem_limit: 256m
+
   gateway:
     image: caddy:2
     restart: unless-stopped
@@ -60,6 +73,7 @@ services:
     depends_on:
       - web
       - api
+      - files
 
 networks:
   default:

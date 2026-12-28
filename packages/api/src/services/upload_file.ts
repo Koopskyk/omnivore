@@ -145,6 +145,7 @@ export const uploadFile = async (
     return {
       id: uploadFileId,
       uploadSignedUrl,
+      uploadFilePath: uploadFilePathName,
       createdPageId: item.id,
     }
   }
@@ -152,5 +153,6 @@ export const uploadFile = async (
   return {
     id: uploadFileId,
     uploadSignedUrl,
+    uploadFilePath: uploadFilePathName,
   }
 }
