@@ -16,6 +16,14 @@
 		X-Content-Type-Options nosniff
 	}
 
+	# Uploaded files. Only works with the signed addresses that the API hands out.
+	handle_path /bucket/* {
+		# An uploaded web page must not be able to run code on Omnivore's address.
+		header Content-Security-Policy "script-src 'none'"
+		header X-Content-Type-Options nosniff
+		reverse_proxy files:7070
+	}
+
 	# These two /api paths belong to the web app, the rest to the API.
 	@web path /api/client/auth* /api/save*
 	handle @web {

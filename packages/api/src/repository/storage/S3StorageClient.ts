@@ -110,6 +110,9 @@ export class S3StorageClient implements StorageClient {
       forcePathStyle: true,
       tls: signingUrlObj.protocol !== 'http:',
       endpoint: localUrl?.replace(`/${extension}`, ''),
+      // Otherwise the url is signed with the checksum of an empty file, and
+      // storage servers that check it refuse the upload.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
     })
     this.extension = extension
   }
@@ -266,7 +269,8 @@ export class S3StorageClient implements StorageClient {
       new PutObjectCommand({
         Bucket: bucket,
         Key: filePath,
-        Body: data.toString(),
+        // Keep buffers as they are: toString() damages binary files such as PDFs.
+        Body: Buffer.isBuffer(data) ? data : data.toString(),
         ContentType: options.contentType,
       })
     )

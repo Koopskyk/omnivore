@@ -9,14 +9,20 @@ if [[ ! "$url" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
   echo "Usage: ./setup.sh <address you will open Omnivore on>, e.g. https://omnivore.example.com" >&2
   exit 1
 fi
+secret() { openssl rand -hex 32; }
+(umask 077; mkdir -p files/omnivore)
 if [[ -e .env ]]; then
   # Only change the address. The database depends on the passwords in .env.
-  sed -i -E "s#^(BASE_URL|SERVER_BASE_URL|CLIENT_URL|HIGHLIGHTS_BASE_URL)=.*#\1=$url#" .env
+  sed -i -E "s#^(BASE_URL|SERVER_BASE_URL|CLIENT_URL|HIGHLIGHTS_BASE_URL)=.*#\1=$url#; s#^LOCAL_MINIO_URL=.*#LOCAL_MINIO_URL=$url/bucket#" .env
+  # Older installs had no file storage yet.
+  if grep -q '^AWS_SECRET_ACCESS_KEY=unused$' .env; then
+    sed -i "s/^AWS_ACCESS_KEY_ID=.*/AWS_ACCESS_KEY_ID=omnivore/; s/^AWS_SECRET_ACCESS_KEY=.*/AWS_SECRET_ACCESS_KEY=$(secret)/" .env
+    echo 'AWS_S3_ENDPOINT_URL=http://files:7070' >> .env
+  fi
   echo "Changed the address to $url. Next: docker compose up -d"
   exit 0
 fi
 
-secret() { openssl rand -hex 32; }
 db_admin="$(secret)"; db_app="$(secret)"
 
 umask 077
@@ -70,10 +76,10 @@ EXPORT_QUEUE_NAME=omnivore-backend-queue
 GCS_USE_LOCAL_HOST=true
 GCS_UPLOAD_BUCKET=omnivore
 AWS_REGION=us-east-1
-# File storage (MinIO) is not part of this setup yet, but the API won't start
-# without these.
-LOCAL_MINIO_URL=http://localhost:1010
-AWS_ACCESS_KEY_ID=unused
-AWS_SECRET_ACCESS_KEY=unused
+# File storage: the address for browsers and phones, and the one inside Docker.
+LOCAL_MINIO_URL=$url/bucket
+AWS_S3_ENDPOINT_URL=http://files:7070
+AWS_ACCESS_KEY_ID=omnivore
+AWS_SECRET_ACCESS_KEY=$(secret)
 EOF
 echo "Created .env for $url. Next: docker compose up -d"
