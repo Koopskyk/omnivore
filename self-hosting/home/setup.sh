@@ -76,4 +76,4 @@ LOCAL_MINIO_URL=http://localhost:1010
 AWS_ACCESS_KEY_ID=unused
 AWS_SECRET_ACCESS_KEY=unused
 EOF
-echo "Created .env for $url. Next: docker compose up -d --build"
+echo "Created .env for $url. Next: docker compose up -d"

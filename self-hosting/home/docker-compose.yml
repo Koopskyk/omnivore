@@ -1,4 +1,5 @@
-# Omnivore for one household, built from this repository.
+# Omnivore for one household. GitHub builds the images from this repository
+# (.github/workflows/build-home-images.yml).
 # Only the gateway has an open port, and only on this machine itself.
 # Tailscale or a Cloudflare tunnel passes visitors on to it. See README.md.
 name: omnivore
@@ -17,10 +18,7 @@ services:
       retries: 20
 
   migrate:
-    image: omnivore-local/migrate
-    build:
-      context: ../..
-      dockerfile: packages/db/Dockerfile
+    image: ghcr.io/koopskyk/omnivore:migrate
     command: ["/bin/sh", "./packages/db/setup.sh"]
     env_file: .env
     depends_on:
@@ -28,10 +26,7 @@ services:
         condition: service_healthy
 
   api:
-    image: omnivore-local/api
-    build:
-      context: ../..
-      dockerfile: packages/api/Dockerfile-single
+    image: ghcr.io/koopskyk/omnivore:api
     restart: unless-stopped
     env_file: .env
     environment:
@@ -46,10 +41,7 @@ services:
         condition: service_completed_successfully
 
   web:
-    image: omnivore-local/web
-    build:
-      context: ../..
-      dockerfile: packages/web/Dockerfile-self
+    image: ghcr.io/koopskyk/omnivore:web
     restart: unless-stopped
     env_file: .env
     environment:

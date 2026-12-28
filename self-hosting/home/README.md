@@ -30,10 +30,12 @@ In Proxmox, choose **Create VM** with:
 |---|---|
 | System | Debian 13, without a desktop, with "SSH server" ticked |
 | Name | `omnivore` |
-| Processor | 4 cores, type `host` |
-| Memory | 8 GB (building needs more than running) |
-| Disk | 64 GB |
+| Processor | 2 cores or more, type `host` |
+| Memory | 4 GB |
+| Disk | 32 GB |
 | Options | Start at boot: yes |
+
+Already have a VM with Docker and nothing else in it? Then you can use that one, if it has this much memory and disk.
 
 If the installer lets you leave the root password empty, do that. Your own user then gets `sudo`.
 
@@ -110,17 +112,24 @@ Your address is now `https://omnivore.your-domain.com`. It shows an error until 
 
 ## 4. Install Omnivore
 
-Use your own address from step 3, for example:
+Your server downloads the version that GitHub builds from your fork. Set that up once, on GitHub:
+
+1. Open the **Actions** tab of your fork and turn workflows on.
+2. Open **Build Home Images** and choose **Run workflow**. Wait until it's done.
+3. Open the `omnivore` package on your GitHub profile and set its visibility to public. It holds only the program, no passwords
+   or articles.
+
+Then, in the VM, with your own address from step 3:
 
 ```bash
-git clone https://github.com/Koopskyk/omnivore.git
+git clone --depth 1 https://github.com/Koopskyk/omnivore.git
 cd omnivore/self-hosting/home
 ./setup.sh https://omnivore.your-domain.com
-docker compose up -d --build
+docker compose up -d
 sudo ./harden.sh
 ```
 
-The build takes a while the first time. `setup.sh` creates `.env`, a file with fresh random passwords. `harden.sh` keeps
+`setup.sh` creates `.env`, a file with fresh random passwords. `harden.sh` keeps
 Omnivore away from the rest of your home network.
 
 ## 5. Create the accounts, then close the door
@@ -164,7 +173,8 @@ back next to `restore.sh`.
 Once a month, or sooner after a security warning:
 
 1. On GitHub, open your fork and choose **Sync fork** to bring in the newest Omnivore.
-2. In the VM, in this folder: `./update.sh`. It makes a backup first, then rebuilds and restarts.
+2. In the **Actions** tab, wait until **Build Home Images** is done. It also runs every month, for browser security updates.
+3. In the VM, in this folder: `./update.sh`. It makes a backup first, then downloads the new version and restarts.
 
 If the new version doesn't work, restore the Proxmox backup of the night before.
 

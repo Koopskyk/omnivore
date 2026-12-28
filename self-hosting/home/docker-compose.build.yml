@@ -1,0 +1,18 @@
+# Builds the images on this machine instead of downloading them:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  migrate:
+    image: omnivore-local/migrate
+    build:
+      context: ../..
+      dockerfile: packages/db/Dockerfile
+  api:
+    image: omnivore-local/api
+    build:
+      context: ../..
+      dockerfile: packages/api/Dockerfile-single
+  web:
+    image: omnivore-local/web
+    build:
+      context: ../..
+      dockerfile: packages/web/Dockerfile-self
