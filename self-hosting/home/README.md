@@ -3,7 +3,7 @@
 This installs Omnivore from this repository in its own virtual machine (VM). Your router needs no open ports. Omnivore can
 reach the internet to fetch articles, but not your other machines.
 
-You choose one of two ways to reach it, in step 3:
+You choose how to reach it in step 3. For use at home only, take [3C](#3c-only-at-home). To also reach it away from home:
 
 | | Tailscale | Cloudflare |
 |---|---|---|
@@ -14,7 +14,7 @@ You choose one of two ways to reach it, in step 3:
 | Cost | Free | The domain name, roughly $10 a year. The login is free, but needs a payment method on file |
 | Who can read the traffic | Only your devices | Cloudflare technically can |
 | Browser extension | Works | Works while that browser is signed in at Cloudflare |
-| Omnivore's own Android app | Not tested | Doesn't work: it can't get past Cloudflare's login |
+| [Omnivore's own Android app](https://github.com/omnivore-app/omnivore/releases) | Should work, not tested | Doesn't work: it can't get past Cloudflare's login |
 
 You can switch later. Commands in a grey box go in the VM, unless the step says otherwise. Do the steps in order.
 
@@ -42,7 +42,7 @@ If the installer lets you leave the root password empty, do that. Your own user 
 ## 2. Install the basics
 
 ```bash
-sudo apt update && sudo apt install -y git curl unattended-upgrades
+sudo apt update && sudo apt install -y git curl cron unattended-upgrades
 sudo dpkg-reconfigure -plow unattended-upgrades   # choose Yes: installs security updates by itself
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER
@@ -52,7 +52,7 @@ Log out and in again, so that you can use Docker without `sudo`.
 
 ## 3. Choose how to reach it
 
-Do either 3A or 3B.
+Do 3A, 3B or 3C.
 
 ### 3A. Tailscale
 
@@ -110,6 +110,23 @@ For a second person, choose **Users > Invite users** in the Tailscale admin cons
 
 Your address is now `https://omnivore.your-domain.com`. It shows an error until step 4 is done.
 
+### 3C. Only at home
+
+This gives Omnivore a free name with a real certificate, because the Android app and Omnivore's login need `https`. Nothing
+is opened to the internet, and it doesn't work away from home. Anyone can look up the name and the VM's home address, but they
+can't connect to it from outside.
+
+1. Sign in on [duckdns.org](https://www.duckdns.org) and add a name, such as `my-reads`. Keep the token on that page secret.
+2. In your router, give the VM a fixed address.
+3. In step 4, use `https://my-reads.duckdns.org` as your address. After `docker compose up -d`, run this and paste the token:
+
+   ```bash
+   ./home-address.sh my-reads
+   ```
+
+It points the name to the VM, gets the certificate and opens port 443 to your home network. If the address doesn't open on
+your devices, your router may block names that point to a home address ("DNS rebind protection"). Allow `duckdns.org` there.
+
 ## 4. Install Omnivore
 
 Your server downloads the version that GitHub builds from your fork. Set that up once, on GitHub:
@@ -151,7 +168,11 @@ To add someone later, set it back to `true` for a moment.
 2. Open your Omnivore address in the browser and sign in.
 3. In the browser menu, choose **Add to Home screen** or **Install app**.
 
-On Android, install it from Chrome. Omnivore then also appears in the Share menu, so you can save a page from any app.
+Prefer Omnivore's own Android app? Download the `.apk` from the
+[original project](https://github.com/omnivore-app/omnivore/releases), choose **Self-hosting options**, and enter your address
+in both fields. This doesn't work with Cloudflare.
+
+On Android, install the web version from Chrome. Omnivore then also appears in the Share menu, so you can save a page from any app.
 Everything lives on the server, so all your devices show the same library.
 
 ## 7. Back up
@@ -182,7 +203,7 @@ If the new version doesn't work, restore the Proxmox backup of the night before.
 
 | Check | Expected |
 |---|---|
-| `docker compose ps` | Only `gateway` shows a port, and it starts with `127.0.0.1` |
+| `docker compose ps` | Only `gateway` shows a port, and it starts with `127.0.0.1`. With 3C, `home` also shows port 443 |
 | `sudo ./harden.sh --check` | `Active.` |
 | Tailscale: `tailscale serve status` | Says `tailnet only` |
 | Tailscale: open your address with Tailscale off | Doesn't load |
@@ -192,7 +213,9 @@ If the new version doesn't work, restore the Proxmox backup of the night before.
 
 - What is going wrong: `docker compose logs --tail=100 api web`
 - To change the address, for example to switch between Tailscale and Cloudflare: run `./setup.sh` with the new address, then
-  `docker compose up -d`. Turn off the old way with `sudo tailscale serve reset`, or by deleting the tunnel at Cloudflare.
+  `docker compose up -d`. Turn off the old way with `sudo tailscale serve reset`, by deleting the tunnel at Cloudflare, or
+  for 3C with `docker compose rm -sf home`, then remove the `COMPOSE_FILE` line from `.env` and the `home-address.sh` line with
+  `crontab -e`.
 - Never delete or recreate `.env` on a working install. The database depends on its passwords.
 
 ## Not set up yet
