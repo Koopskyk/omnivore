@@ -8,24 +8,6 @@
 ;(function () {
   const globalApi = (typeof globalThis !== 'undefined' && globalThis) || self
 
-  const mainOrigin = 'https://omnivore.work'
-  const devOrigin = 'https://dev.omnivore.work'
-  const demoOrigin = 'https://demo.omnivore.work'
-  const webProdOrigin = 'https://web-prod.omnivore.work'
-  const webDemoOrigin = 'https://web-demo.omnivore.work'
-
-  const currentOrigin =
-    (globalApi.location && globalApi.location.origin) || mainOrigin
-
-  if (
-    currentOrigin !== mainOrigin &&
-    currentOrigin !== devOrigin &&
-    currentOrigin !== demoOrigin &&
-    currentOrigin !== webProdOrigin &&
-    currentOrigin !== webDemoOrigin
-  )
-    return
-
   function findShareUrlInText(formData) {
     const url = formData.get('url') || ''
     const text = formData.get('text') || ''
@@ -58,7 +40,13 @@
         (async () => {
           const formData = await ev.request.formData()
           const sharedUrl = findShareUrlInText(formData)
-          return Response.redirect(`/api/save?url=${sharedUrl}`, 303)
+          if (!sharedUrl) {
+            return Response.redirect('/home', 303)
+          }
+          return Response.redirect(
+            `/api/save?url=${encodeURIComponent(sharedUrl)}`,
+            303
+          )
         })()
       )
     }

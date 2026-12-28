@@ -16,6 +16,7 @@ on:
 jobs:
   build-self-hostdocker-images:
     name: Build self-host docker images
+    if: github.repository == 'omnivore-app/omnivore'
     permissions:
       contents: read
       packages: write
@@ -144,6 +145,7 @@ jobs:
 
   build-selfhost-web-images:
     name: Build self-host web images
+    if: github.repository == 'omnivore-app/omnivore'
     permissions:
       contents: read
       packages: write

@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# Creates .env with fresh random secrets. Usage: ./setup.sh https://omnivore.your-tailnet.ts.net
+# Creates .env with fresh random secrets, or only changes the address if .env exists.
+# Usage: ./setup.sh https://omnivore.example.com
 set -euo pipefail
 cd "$(dirname "$0")"
 
 url="${1:-}"; url="${url%/}"
 if [[ ! "$url" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
-  echo "Usage: ./setup.sh <address you will open Omnivore on>, e.g. https://omnivore.your-tailnet.ts.net" >&2
+  echo "Usage: ./setup.sh <address you will open Omnivore on>, e.g. https://omnivore.example.com" >&2
   exit 1
 fi
 if [[ -e .env ]]; then
-  echo ".env already exists. Not overwriting it: the database depends on its passwords." >&2
-  exit 1
+  # Only change the address. The database depends on the passwords in .env.
+  sed -i -E "s#^(BASE_URL|SERVER_BASE_URL|CLIENT_URL|HIGHLIGHTS_BASE_URL)=.*#\1=$url#" .env
+  echo "Changed the address to $url. Next: docker compose up -d"
+  exit 0
 fi
 
 secret() { openssl rand -hex 32; }
@@ -73,4 +76,4 @@ LOCAL_MINIO_URL=http://localhost:1010
 AWS_ACCESS_KEY_ID=unused
 AWS_SECRET_ACCESS_KEY=unused
 EOF
-echo "Created .env for $url. Next: docker compose up -d --build"
+echo "Created .env for $url. Next: docker compose up -d"

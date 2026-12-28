@@ -66,10 +66,12 @@ export default async function handler(req: Request, res: Response) {
   const url = new URL(urlStr as string)
   const saveResult = await saveUrl(req, url, labels, state, timeZone, locale)
   console.log('saveResult: ', saveResult)
-  if (saveResult) {
+  if (saveResult?.url) {
     res.redirect(`/article?url=${encodeURIComponent(url.toString())}`)
     return
   }
 
-  res.status(200).send('ok')
+  res
+    .status(500)
+    .send('Could not save this link. Open Omnivore, check that you are signed in, and try again.')
 }
