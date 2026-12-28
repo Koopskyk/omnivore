@@ -1,7 +1,7 @@
 name: Build Home Images
 
 # Builds the images that self-hosting/home downloads.
-# All three live in one package, so that its visibility is set only once.
+# They all live in one package, so that its visibility is set only once.
 on:
   push:
     branches:
@@ -10,6 +10,7 @@ on:
       - 'packages/**'
       - 'package.json'
       - 'yarn.lock'
+      - 'self-hosting/home/Dockerfile.home'
       - '.github/workflows/build-home-images.yml'
   schedule:
     # Monthly, to pick up security updates for the browser in the api image.
@@ -38,6 +39,8 @@ jobs:
             file: packages/api/Dockerfile-single
           - name: web
             file: packages/web/Dockerfile-self
+          - name: home
+            file: self-hosting/home/Dockerfile.home
     steps:
       - uses: actions/checkout@v4
       - name: Image name in lowercase

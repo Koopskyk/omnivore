@@ -1,0 +1,16 @@
+# Adds an https address that only works on the home network. home-address.sh turns it on.
+services:
+  home:
+    image: ghcr.io/koopskyk/omnivore:home
+    restart: unless-stopped
+    env_file: home.env
+    ports:
+      - "0.0.0.0:443:443"
+    volumes:
+      - ./Caddyfile.home:/etc/caddy/Caddyfile:ro
+      - home-certs:/data
+    depends_on:
+      - gateway
+
+volumes:
+  home-certs:
