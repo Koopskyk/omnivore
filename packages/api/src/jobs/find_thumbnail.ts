@@ -21,6 +21,10 @@ interface ImageSize {
 
 export const THUMBNAIL_JOB = 'find-thumbnail'
 
+// Some pages have hundreds of images. Fetching them all at once can use up all memory.
+const MAX_IMAGES = 50
+const IMAGES_AT_ONCE = 4
+
 const fetchImage = async (url: string): Promise<AxiosResponse | null> => {
   logger.info('fetching image', { url })
   try {
@@ -67,22 +71,19 @@ export const getImageSize = async (src: string): Promise<ImageSize | null> => {
 export const fetchAllImageSizes = async (content: string) => {
   const dom = parseHTML(content).document
 
-  // fetch all images by src and get their sizes
-  const images = dom.querySelectorAll('img[src]')
-  if (!images || images.length === 0) {
-    return []
+  // fetch the first images by src and get their sizes
+  const sources = Array.from(dom.querySelectorAll('img[src]'))
+    .map((image) => image.getAttribute('src') || '')
+    .filter((src) => /^https?:\/\//i.test(src))
+  const queue = Array.from(new Set(sources)).slice(0, MAX_IMAGES)
+
+  const sizes: (ImageSize | null)[] = []
+  for (let i = 0; i < queue.length; i += IMAGES_AT_ONCE) {
+    const batch = queue.slice(i, i + IMAGES_AT_ONCE)
+    sizes.push(...(await Promise.all(batch.map(getImageSize))))
   }
 
-  return Promise.all(
-    Array.from(images).map((image) => {
-      const src = image.getAttribute('src')
-      if (!src) {
-        return null
-      }
-
-      return getImageSize(src)
-    })
-  )
+  return sizes
 }
 
 // credit: https://github.com/reddit-archive/reddit/blob/753b17407e9a9dca09558526805922de24133d53/r2/r2/lib/media.py#L706
