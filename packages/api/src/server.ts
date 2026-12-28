@@ -53,7 +53,7 @@ import { buildLogger, buildLoggerTransport, logger } from './utils/logger'
 import { apiHourLimiter, apiLimiter, authLimiter } from './utils/rate_limit'
 import cors from 'cors'
 import { expressMiddleware } from '@as-integrations/express5'
-import { fork } from 'node:child_process'
+import { ChildProcess, fork } from 'node:child_process'
 import { mailRouter } from './routers/mail/mail_router'
 
 const PORT = process.env.PORT || 4000
@@ -246,10 +246,21 @@ const main = async (): Promise<void> => {
   })
 
 
+  // Without these processes no article is saved anymore. Stop as well when one
+  // dies, for example without memory, so that Docker restarts them all.
+  const exitTogether = (name: string, child: ChildProcess) =>
+    child.on('exit', (code, signal) => {
+      console.error(`${name} stopped (${signal ?? code}), stopping the API too`)
+      process.exit(1)
+    })
+
   // Run the Queue Processor as part of this process
   if (env.queue.runAsWorker) {
     console.log("Running queue-processor as forked process")
-    fork('dist/src/queue-processor.js', [], { env: { ...process.env } })
+    exitTogether(
+      'queue-processor',
+      fork('dist/src/queue-processor.js', [], { env: { ...process.env } })
+    )
   }
 
   if (env.queue.runDiscoverAsWorker) {
@@ -259,7 +270,10 @@ const main = async (): Promise<void> => {
 
   if (env.queue.runContentFetchAsWorker) {
     console.log('Running Content Fetch as forked process')
-    fork('dist/content-fetch/src/app.js', [], { env: { ...process.env } })
+    exitTogether(
+      'content-fetch',
+      fork('dist/content-fetch/src/app.js', [], { env: { ...process.env } })
+    )
   }
 }
 
