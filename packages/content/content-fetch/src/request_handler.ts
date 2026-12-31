@@ -1,4 +1,4 @@
-import { fetchContent } from '@omnivore/puppeteer-parse'
+import { fetchContent, PageBlockedError } from '@omnivore/puppeteer-parse'
 import { RedisDataSource } from '@omnivore/utils'
 import axios from 'axios'
 import 'dotenv/config'
@@ -288,6 +288,33 @@ export const processFetchContentJob = async (
         console.log('content has been fetched')
       } catch (error) {
         await incrementContentFetchFailure(redisDataSource, domain)
+
+        if (error instanceof PageBlockedError) {
+          // Trying again right away only makes a block last longer, so don't
+          // fail the job. Tell the api to mark the items as failed instead.
+          logRecord.error = error.message
+          await queueSavePageJob(
+            redisDataSource?.queueRedisClient
+              ? redisDataSource
+              : process.env.POSTGRES_MQ_URL!,
+            users.map((user) => ({
+              userId: user.id,
+              data: {
+                userId: user.id,
+                url,
+                finalUrl: url,
+                articleSavingRequestId: user.libraryItemId,
+                source,
+                isBlocked: true,
+              },
+              isRss: !!rssFeedUrl,
+              isImport: !!taskId,
+              priority,
+            }))
+          )
+
+          return
+        }
 
         throw error
       }

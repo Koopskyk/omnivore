@@ -1,6 +1,7 @@
 import axios from 'axios'
 import jwt from 'jsonwebtoken'
 import { promisify } from 'util'
+import { LibraryItemState } from '../entity/library_item'
 import { env } from '../env'
 import {
   ArticleSavingRequestStatus,
@@ -8,6 +9,10 @@ import {
 } from '../generated/graphql'
 import { redisDataSource } from '../redis_data_source'
 import { userRepository } from '../repository/user'
+import {
+  findLibraryItemById,
+  updateLibraryItem,
+} from '../services/library_item'
 import { saveFile } from '../services/save_file'
 import { savePage } from '../services/save_page'
 import { uploadFile } from '../services/upload_file'
@@ -27,6 +32,17 @@ const JWT_SECRET = env.server.jwtSecret
 
 const MAX_IMPORT_ATTEMPTS = 1
 const REQUEST_TIMEOUT = 30000 // 30 seconds
+const BLOCKED_CONTENT =
+  '<p>This website blocked Omnivore, so the page could not be saved. Open it in your own browser and save it with the Omnivore browser extension instead.</p>'
+
+interface BlockedData {
+  userId: string
+  url: string
+  finalUrl: string
+  articleSavingRequestId: string
+  source: string
+  isBlocked: true
+}
 
 interface Data {
   userId: string
@@ -46,6 +62,7 @@ interface Data {
   taskId?: string
   cacheKey?: string
   content?: string
+  isBlocked?: false
 }
 
 interface FetchResult {
@@ -148,7 +165,36 @@ const sendImportStatusUpdate = async (
   }
 }
 
-export const savePageJob = async (data: Data, attemptsMade: number) => {
+const failBlockedPage = async (data: BlockedData) => {
+  const { userId, articleSavingRequestId, url } = data
+  logger.info('page is blocked by the website', { userId, url })
+
+  // items from feeds don't exist until their content is saved
+  const item = await findLibraryItemById(articleSavingRequestId, userId, {
+    select: ['id', 'state'],
+  })
+  if (item?.state === LibraryItemState.Processing) {
+    await updateLibraryItem(
+      item.id,
+      {
+        state: LibraryItemState.Failed,
+        readableContent: BLOCKED_CONTENT,
+      },
+      userId
+    )
+  }
+
+  return true
+}
+
+export const savePageJob = async (
+  data: Data | BlockedData,
+  attemptsMade: number
+) => {
+  if (data.isBlocked) {
+    return failBlockedPage(data)
+  }
+
   const {
     userId,
     articleSavingRequestId,
