@@ -27,6 +27,8 @@ interface SavePageJobData {
   contentType?: string
   cacheKey?: string
   content?: string
+  // the website refused to show the page, so there is no content to save
+  isBlocked?: boolean
 }
 
 interface SavePageJob {

@@ -2,7 +2,10 @@
 import { preHandleContent } from '@omnivore/content-handler'
 import path from 'path'
 import { BrowserContext, Handler, Page, Protocol, TimeoutError } from 'puppeteer-core'
+import { isRedditBlockPage, PageBlockedError } from './blocked_page'
 import { getBrowser } from './browser'
+
+export { PageBlockedError }
 
 const NON_SCRIPT_HOSTS = ['medium.com', 'fastcompany.com', 'fortelabs.com']
 
@@ -539,10 +542,13 @@ async function retrieveHtml(page: Page, logRecord: Record<string, any>) {
     throw e
   }
 
-  if (domContent === 'IS_BLOCKED') {
+  if (
+    domContent === 'IS_BLOCKED' ||
+    (domContent && isRedditBlockPage(page.url(), domContent))
+  ) {
     logRecord.blockedByClient = true
 
-    throw new Error('Page is blocked')
+    throw new PageBlockedError()
   }
 
   return { domContent, title }
